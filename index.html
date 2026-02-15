@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time Capsule</title>
+
+<style>
+:root{
+  --bg:#020617;
+  --card:#0f172a;
+  --accent:#8b5cf6;
+  --text:#e5e7eb;
+}
+
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+  background:radial-gradient(circle at top,#020617,#000);
+  color:var(--text);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+
+.container{
+  width:90%;
+  max-width:600px;
+  background:var(--card);
+  padding:30px;
+  border-radius:20px;
+  box-shadow:0 30px 60px rgba(0,0,0,0.6);
+  text-align:center;
+}
+
+h1{
+  margin-bottom:10px;
+}
+
+textarea, input{
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:10px;
+  border:none;
+  background:#020617;
+  color:white;
+}
+
+button{
+  padding:12px 20px;
+  border:none;
+  border-radius:12px;
+  background:var(--accent);
+  color:white;
+  font-weight:600;
+  cursor:pointer;
+  margin-top:10px;
+}
+
+button:hover{
+  opacity:0.9;
+}
+
+.locked{
+  filter:blur(8px);
+  user-select:none;
+}
+
+.timer{
+  font-size:1.2rem;
+  margin-top:15px;
+  color:#a78bfa;
+}
+
+.unlocked{
+  color:#22c55e;
+  font-weight:bold;
+  margin-top:10px;
+}
+
+.hidden{
+  display:none;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>⏳ Time Capsule</h1>
+  <p>Write a message to your future self and lock it until a chosen date.</p>
+
+  <div id="setup">
+    <textarea id="message" placeholder="Write your future message..."></textarea>
+    <input type="datetime-local" id="unlockDate">
+    <button onclick="saveCapsule()">🔒 Lock Time Capsule</button>
+  </div>
+
+  <div id="capsule" class="hidden">
+    <h2>Your Time Capsule</h2>
+    <p id="displayMessage"></p>
+    <div id="countdown" class="timer"></div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<script>
+let capsuleData = JSON.parse(localStorage.getItem("timeCapsule"));
+
+function saveCapsule(){
+  const message = document.getElementById("message").value;
+  const unlockDate = document.getElementById("unlockDate").value;
+
+  if(!message || !unlockDate){
+    alert("Please enter message and unlock date.");
+    return;
+  }
+
+  capsuleData = {
+    message: message,
+    unlock: new Date(unlockDate).getTime()
+  };
+
+  localStorage.setItem("timeCapsule", JSON.stringify(capsuleData));
+  loadCapsule();
+}
+
+function loadCapsule(){
+  if(!capsuleData) return;
+
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("capsule").classList.remove("hidden");
+
+  updateCapsule();
+  setInterval(updateCapsule, 1000);
+}
+
+function updateCapsule(){
+  const now = new Date().getTime();
+  const diff = capsuleData.unlock - now;
+
+  const msgEl = document.getElementById("displayMessage");
+  const countdownEl = document.getElementById("countdown");
+  const statusEl = document.getElementById("status");
+
+  if(diff <= 0){
+    msgEl.textContent = capsuleData.message;
+    msgEl.classList.remove("locked");
+    countdownEl.textContent = "";
+    statusEl.textContent = "🎉 Time Capsule Unlocked!";
+    statusEl.className = "unlocked";
+  } else {
+    msgEl.textContent = capsuleData.message;
+    msgEl.classList.add("locked");
+
+    const days = Math.floor(diff / (1000*60*60*24));
+    const hours = Math.floor((diff % (1000*60*60*24))/(1000*60*60));
+    const minutes = Math.floor((diff % (1000*60*60))/(1000*60));
+    const seconds = Math.floor((diff % (1000*60))/1000);
+
+    countdownEl.textContent =
+      `Unlocks in: ${days}d ${hours}h ${minutes}m ${seconds}s`;
+
+    statusEl.textContent = "🔒 Locked until future date";
+  }
+}
+
+loadCapsule();
+</script>
+
+</body>
+</html>
